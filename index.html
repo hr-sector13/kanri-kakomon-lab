@@ -379,6 +379,23 @@ body.playing nav.tabbar{display:none}
   border-radius:var(--r-sm);background:var(--surface);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
 .table-scroll pre{white-space:pre!important;font-size:13px!important;line-height:1.8!important;padding:var(--sp-3);font-variant-numeric:tabular-nums}
 .table-scroll:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* 問題文の表（本物のグリッド）：罫線・淡色の見出し・数値は右寄せ */
+.table-scroll table.qtbl{border-collapse:separate;border-spacing:0;width:100%;
+  font-size:13.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+.table-scroll table.qtbl+table.qtbl{border-top:1.5px solid var(--navy)}
+.table-scroll table.qtbl caption{caption-side:top;text-align:left;font-weight:900;color:var(--navy);
+  font-size:13.5px;line-height:1.6;padding:var(--sp-3) var(--sp-3) var(--sp-2)}
+.table-scroll table.qtbl th,.table-scroll table.qtbl td{border-right:1px solid var(--rule-soft);
+  border-bottom:1px solid var(--rule-soft);padding:var(--sp-2);text-align:left;vertical-align:top;line-break:strict}
+.table-scroll table.qtbl th:last-child,.table-scroll table.qtbl td:last-child{border-right:none}
+.table-scroll table.qtbl tbody tr:last-child td{border-bottom:none}
+.table-scroll table.qtbl thead th{background:var(--p-gold-50);color:var(--navy);font-weight:900;overflow-wrap:anywhere;
+  border-bottom:2px solid var(--gold)}
+.table-scroll table.qtbl td.num{text-align:right;white-space:nowrap}
+.table-scroll table.qtbl th.num{text-align:right}
+.table-scroll table.qtbl td.rowhead{font-weight:700;color:var(--navy)}
+.table-scroll table.qtbl td.sec{background:var(--surface2);font-weight:700;color:var(--navy)}
+.table-scroll .tbl-notes{font-size:12px;color:var(--dim);line-height:1.7;padding:var(--sp-2) var(--sp-3) var(--sp-3)}
 .book-html table{border-collapse:separate;border-spacing:0;width:100%;margin:0;
   font-size:14px;line-height:1.75;table-layout:auto;font-variant-numeric:tabular-nums}
 .book-html table.wide-4{min-width:680px;table-layout:fixed}
@@ -609,6 +626,10 @@ html[data-theme="dark"] .book-html .app-h2,
 html[data-theme="dark"] .book-html h4.app-h3,
 html[data-theme="dark"] .book-html h5.app-h3{color:var(--text)}
 html[data-theme="dark"] .table-scroll{background:var(--surface);border-color:var(--gold)}
+html[data-theme="dark"] .table-scroll table.qtbl caption{color:var(--text)}
+html[data-theme="dark"] .table-scroll table.qtbl thead th{background:var(--p-night-750);color:var(--text)}
+html[data-theme="dark"] .table-scroll table.qtbl td.rowhead,
+html[data-theme="dark"] .table-scroll table.qtbl td.sec{color:var(--text)}
 html[data-theme="dark"] .book-html thead th{background:#0D213F;color:var(--on-navy)}
 html[data-theme="dark"] .book-html tbody tr:nth-child(odd){background:var(--surface)}
 html[data-theme="dark"] .book-html tbody tr:nth-child(even){background:var(--cream)}
@@ -843,12 +864,190 @@ function subjChip(q){return '<span class="chip" style="background:'+(SUBJ_COLORS
 function srcLabel(q){return "第"+q.exam+"回 問"+q.num+"（"+q.period+"）";}
 function flagBtn(q){const on=qst(q.id)&&qst(q.id).flagged;return '<button type="button" class="flag-btn'+(on?" on":"")+'" data-act="flag" data-id="'+q.id+'" aria-pressed="'+!!on+'">'+(on?"★ 苦手":"☆ 苦手")+'</button>';}
 function formatProse(text){return esc(text);}
+/* ===== 表のグリッド描画 =====
+   q.table（2つ以上のスペースで区切られたテキスト）を本物の表に変換する。
+   データ文字列そのものは一切変更しない（並べ替え・結合はすべて描画側）。
+   列対応を安全に復元できない表は TBL_FALLBACK に理由を記録し、従来のテキスト表示にする。 */
+const TBL_FALLBACK={
+ "35-180":"食事メモ型：セル内の項目が複数行に折り返され、どの列の項目か位置情報が失われている",
+ "36-4":"見出しが7行に崩れ、列の割り当てを元データだけから一意に復元できない",
+ "36-171":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "36-180":"食事リスト型：食事区分のラベルが初行にしかなく、2セル行の列位置が決められない",
+ "36-188":"文章セルが複数行に折り返された集計表で、行の境界が復元できない",
+ "36-189":"文章セルが複数行に折り返された集計表で、行の境界が復元できない",
+ "36-197":"図（商品パッケージの表示）であり、表形式のデータではない",
+ "36-198":"図（広告文）であり、表形式のデータではない",
+ "37-4":"見出しが崩れているうえ、合計行のセル順序が元データで入れ替わっている",
+ "37-88":"先頭列の見出しが5行に折り返され、列構成を一意に復元できない",
+ "37-174":"食事メモ型：間食列など途中の列が空の行があり、列の位置情報が失われている",
+ "37-175":"食品交換表：食事区分ラベルが表の途中に単独行で現れ、列の位置情報が失われている",
+ "37-176":"食品交換表：食事区分ラベルが表の途中に単独行で現れ、列の位置情報が失われている",
+ "37-189":"文章セルが複数行に折り返され、行の境界が復元できない",
+ "38-67":"行内のセル順序が元データで入れ替わっており（列優先に潰れている）、行を復元できない",
+ "38-178":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "38-179":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "38-187":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "38-192":"調理作業指示書：表と手順文が混在する書式で、グリッド化になじまない",
+ "39-121":"食事メモ型：1セルだけの行があり、どの列の項目か位置情報が失われている",
+ "39-176":"食事メモ型：セル内の項目が括弧書きごと複数行に折り返されている",
+ "39-177":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "39-182":"食事メモ型：セル内の項目が括弧書きごと複数行に折り返されている",
+ "39-188":"食事記録型：項目の続き行があり、列の位置情報が失われている",
+ "40-66":"見出しが縦書き（1文字ずつ改行）で潰れており、列構成を復元できない",
+ "40-97":"2列の献立表だが項目の続き行があり、どちらの列か位置情報が失われている",
+ "40-142":"調査票の書式：見出しが縦書き状に潰れ、氏名欄などが復元できない",
+ "40-172":"前半が聞き取り文（文章）で、後半の食事表も続き行があり列位置が復元できない",
+ "40-173":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている",
+ "40-177":"食事メモ型：セル内の項目が括弧書きごと複数行に折り返されている",
+ "40-186":"食事メモ型：セル内の項目が複数行に折り返され、列の位置情報が失われている"
+};
+/* t:キャプション行数 / h:見出し行数（テキストから読む） / head:見出しを明示指定（hl=元の見出し行数）
+   hp:見出し行の不足セルを前("front")・後("end")どちらに詰めるか / bp:データ行の詰め方向
+   glue:先頭セルに連結した数値を分離（40-91） / join:先頭側のセルを結合してこの列数にする（39-67）
+   sec:区切りなしの単独行を区切り行にする / notesEnd:末尾からこの行数を注記にする */
+const TBL_CFG={
+ "36-182":{t:1,h:0},
+ "36-191":{t:2,h:1,notesEnd:1},
+ "36-195":{t:2,h:1,hp:"end"},
+ "37-147":{t:1,h:1},
+ "37-163":{t:1,h:1},
+ "37-192":{t:2,hl:1,head:[["","純使用量（g）"]]},
+ "38-3":{t:1,h:1},
+ "38-5":{t:2,h:1},
+ "40-5":{t:1,hl:2,head:[["",{t:"10 万人年に対する罹患率",s:4}],["","肺がん","脳卒中","虚血性心疾患","COPD"]]},
+ "38-85":{t:3,h:2},
+ "38-92":{t:1,h:1},
+ "38-194":{t:1,hl:2,head:[["変化量※2 の平均値","変化量※2 の平均値の95％信頼区間","","人数※1"]]},
+ "39-4":{t:1,hl:3,head:[["年齢階級","A地域","B地域","基準集団"],["","人口（人）","人口（人）","死亡率（人口1万対）"]]},
+ "39-5":{t:1,hl:3,head:[["スクリーニング試験",{t:"集団A",s:2},{t:"集団B",s:2}],["","疾病あり（人）","疾病なし（人）","疾病あり（人）","疾病なし（人）"]]},
+ "39-66":{t:1,h:1},
+ "39-67":{t:1,h:1,join:3},
+ "39-93":{t:1,h:1},
+ "39-199":{t:1,h:3},
+ "39-200":{t:1,h:3},
+ "40-3":{t:1,h:1},
+ "40-67":{t:1,h:1},
+ "40-91":{t:1,h:1,glue:1},
+ "40-95":{t:1,h:1},
+ "40-158":{t:1,h:1,bp:"front"},
+ "40-162":{t:1,h:1},
+ "40-164":{t:1,hl:3,head:[["施設","提供食数（食）",{t:"従業員数（人）",s:2}],["","","正社員","パートタイマー"]]},
+ "40-193":{t:2,hl:3,bp:"front",head:[["",{t:"体格区分",s:3}],["","","やせ（低体重）","普通体重","肥満"],["","","（250 人）","（700 人）","（50 人）"]]},
+ "40-195":{t:2,hl:3,bp:"front",head:[["",{t:"体格区分",s:3}],["","","やせ（低体重）","普通体重","肥満"],["","","（250 人）","（700 人）","（50 人）"]]},
+ "40-196":{t:1,h:2,bp:"front",sec:1,notesEnd:3},
+ "37-67":{manual:{caption:["表　ビタミンC 含有量","（可食部100 g 当たり）"],head:[["","ビタミンＣ"],["","mg"]],body:[{sec:"モロヘイヤ"},["茎葉、生","65"],["茎葉、ゆで","11"]],notes:[]}},
+ "39-161":{manual2:[
+   {caption:["表1　定食の主食種類別の提供頻度"],head:[["主食の種類","回/月"]],body:[["ご飯","20"],["パン","3"],["めん","7"]],notes:[]},
+   {caption:["表2　定食の食品構成表（抜粋）"],head:[["食品群","小分類","重量","エネルギー"],["","","（g）","（kcal）"]],body:[[{t:"穀類",r:4},"米類","60","215"],[null,"パン類","6","18"],[null,"めん類","30","51"],[null,"その他穀類","4","15"]],notes:[]}
+ ]}
+};
+function tblSplit(line){
+  return line.replace(/[\s　]+$/,"").split(/ {2,}/).map(s=>s.trim());
+}
+function tblNumClean(cell){
+  if(/^[-\d][\d,.\s]*$/.test(cell)&&/\d/.test(cell))return cell.replace(/\s+/g,"");
+  return cell;
+}
+function tblIsNum(cell){
+  return /^-?[\d,]+(\.\d+)?$/.test(cell)||cell==="－"||cell==="-";
+}
+function tblCellW(cell){return (typeof cell==="object"&&cell&&cell.s)?cell.s:1;}
+function tblCellText(cell){return (typeof cell==="object"&&cell)?cell.t:cell;}
+function tblCellHtml(cell,tag,cls){
+  if(cell===null)return "";
+  let span="",rowspan="";
+  if(typeof cell==="object"&&cell){if(cell.s)span=' colspan="'+cell.s+'"';if(cell.r)rowspan=' rowspan="'+cell.r+'"';}
+  return "<"+tag+(cls?' class="'+cls+'"':"")+span+rowspan+">"+esc(tblCellText(cell))+"</"+tag+">";
+}
+function tblGridHtml(spec){
+  const head=spec.head||[],body=spec.body||[];
+  let cols=0;
+  head.forEach(row=>{let n=0;row.forEach(c=>{if(c!==null)n+=tblCellW(c);});if(n>cols)cols=n;});
+  body.forEach(row=>{if(row.sec)return;let n=0;row.forEach(c=>{if(c!==null)n+=tblCellW(c);});if(n>cols)cols=n;});
+  const numCol=[];
+  for(let j=0;j<cols;j++){
+    let tot=0,num=0;
+    body.forEach(row=>{
+      if(row.sec)return;
+      let idx=0;
+      for(const c of row){
+        if(c!==null&&idx===j){const t=tblCellText(c);if(t!==""){tot++;if(tblIsNum(t))num++;}}
+        idx+=tblCellW(c);
+      }
+    });
+    numCol.push(j>0&&tot>0&&num/tot>=0.6);
+  }
+  let h='<table class="qtbl">';
+  if(spec.caption&&spec.caption.length)h+="<caption>"+spec.caption.map(esc).join("<br>")+"</caption>";
+  if(head.length){
+    h+="<thead>"+head.map(row=>{
+      let idx=0;
+      const tds=row.map(c=>{const cls=(idx>0&&numCol[idx])?"num":"";const s=tblCellHtml(c,"th",cls);idx+=tblCellW(c);return s;}).join("");
+      return "<tr>"+tds+"</tr>";
+    }).join("")+"</thead>";
+  }
+  h+="<tbody>";
+  body.forEach(row=>{
+    if(row.sec){h+='<tr><td class="sec" colspan="'+cols+'">'+esc(row.sec)+"</td></tr>";return;}
+    let idx=0,tds="";
+    row.forEach(c=>{
+      if(c===null)return;
+      let cls="";
+      if(idx===0)cls="rowhead";else if(numCol[idx])cls="num";
+      tds+=tblCellHtml(c,"td",cls);
+      idx+=tblCellW(c);
+    });
+    h+="<tr>"+tds+"</tr>";
+  });
+  h+="</tbody></table>";
+  if(spec.notes&&spec.notes.length)h+='<div class="tbl-notes">'+spec.notes.map(esc).join("<br>")+"</div>";
+  return h;
+}
+function tableHtml(q){
+  const pre='<div class="table-scroll"><pre style="white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.7;margin:0">'+esc(q.table)+'</pre></div>';
+  if(TBL_FALLBACK[q.id])return pre;
+  const cfg=TBL_CFG[q.id];
+  if(!cfg)return pre;
+  if(cfg.manual)return '<div class="table-scroll">'+tblGridHtml(cfg.manual)+'</div>';
+  if(cfg.manual2)return '<div class="table-scroll">'+cfg.manual2.map(tblGridHtml).join("")+'</div>';
+  const lines=q.table.split("\n");
+  const caption=lines.slice(0,cfg.t);
+  let rest=lines.slice(cfg.t);
+  let head=[];
+  if(cfg.head){head=cfg.head;rest=rest.slice(cfg.hl||0);}
+  else if(cfg.h){head=rest.slice(0,cfg.h).map(tblSplit);rest=rest.slice(cfg.h);}
+  const notes=[];
+  const isNote=ln=>/^\s/.test(ln)||/^※/.test(ln.trim())||/からの抜粋/.test(ln)||/を基に作成/.test(ln)||/を一部改変/.test(ln)||!/ {2,}/.test(ln);
+  if(cfg.notesEnd){for(let i=0;i<cfg.notesEnd&&rest.length>1;i++)notes.unshift(rest.pop());}
+  while(rest.length>1&&isNote(rest[rest.length-1]))notes.unshift(rest.pop());
+  const body=rest.map(ln=>{
+    if(!/ {2,}/.test(ln))return {sec:ln.trim()};
+    let cells=tblSplit(ln).map(tblNumClean);
+    if(cfg.glue&&cells.length){
+      const m=cells[0].match(/^(.+?[）)])(\d[\d,]*\.\s*\d+)$/);
+      if(m)cells=[m[1],m[2].replace(/\s+/g,"")].concat(cells.slice(1));
+    }
+    if(cfg.join&&cells.length>cfg.join){
+      const head1=cells.slice(0,cells.length-cfg.join+1).join(" ");
+      cells=[head1].concat(cells.slice(cells.length-cfg.join+1));
+    }
+    return cells;
+  });
+  const rowW=r=>r.reduce((a,c)=>a+(c===null?0:tblCellW(c)),0);
+  let cols=0;
+  head.forEach(r=>{if(rowW(r)>cols)cols=rowW(r);});
+  body.forEach(r=>{if(!r.sec&&rowW(r)>cols)cols=rowW(r);});
+  const pad=(row,dir)=>{while(rowW(row)<cols)row[dir==="front"?"unshift":"push"]("");return row;};
+  const headP=head.map(r=>pad(r.slice(),cfg.hp||"front"));
+  const bodyP=body.map(r=>r.sec?r:pad(r,cfg.bp||"end"));
+  return '<div class="table-scroll">'+tblGridHtml({caption:caption,head:headP,body:bodyP,notes:notes})+'</div>';
+}
 function questionBody(q){
   let h="";
   if(q.case)h+='<div class="case-box"><p>'+formatProse(q.case)+'</p></div>';
   h+='<p class="stem">'+formatProse(q.stem)+'</p>';
   if(q.fig)h+='<figure class="qfig"><img src="'+q.fig+'" alt="図" style="max-width:100%;height:auto;background:#fff;border-radius:8px"></figure>';
-  if(q.table)h+='<div class="table-scroll"><pre style="white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.7;margin:0">'+esc(q.table)+'</pre></div>';
+  if(q.table)h+=tableHtml(q);
   return h;
 }
 function choiceList(q,selected,revealed,order){
