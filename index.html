@@ -389,11 +389,12 @@ body.playing nav.tabbar{display:none}
   border-bottom:1px solid var(--rule-soft);padding:var(--sp-2);text-align:left;vertical-align:top;line-break:strict}
 .table-scroll table.qtbl th:last-child,.table-scroll table.qtbl td:last-child{border-right:none}
 .table-scroll table.qtbl tbody tr:last-child td{border-bottom:none}
-.table-scroll table.qtbl thead th{background:var(--p-gold-50);color:var(--navy);font-weight:900;overflow-wrap:anywhere;
+.table-scroll table.qtbl thead th{background:var(--p-gold-50);color:var(--navy);font-weight:900;font-size:12px;
+  line-height:1.55;padding-left:6px;padding-right:6px;overflow-wrap:normal;word-break:normal;word-break:auto-phrase;
   border-bottom:2px solid var(--gold)}
 .table-scroll table.qtbl td.num{text-align:right;white-space:nowrap}
 .table-scroll table.qtbl th.num{text-align:right}
-.table-scroll table.qtbl td.rowhead{font-weight:700;color:var(--navy)}
+.table-scroll table.qtbl td.rowhead{font-weight:700;color:var(--navy);word-break:normal;word-break:auto-phrase}
 .table-scroll table.qtbl td.sec{background:var(--surface2);font-weight:700;color:var(--navy)}
 .table-scroll .tbl-notes{font-size:12px;color:var(--dim);line-height:1.7;padding:var(--sp-2) var(--sp-3) var(--sp-3)}
 .book-html table{border-collapse:separate;border-spacing:0;width:100%;margin:0;
@@ -522,6 +523,18 @@ ruby{ruby-align:center} rt{font-size:.52em;letter-spacing:0;opacity:.85;font-wei
 .theme-seg button{border-radius:var(--r-full);padding:var(--sp-2) var(--sp-3);font-size:12px;font-weight:700;color:var(--dim);min-height:40px;white-space:nowrap}
 .theme-seg button.on{background:var(--navy);color:var(--on-navy)}
 .card .theme-switch{margin-top:4px}
+/* 出題範囲セレクタ（theme-seg流用箇所）：未選択も個別チップとして見える形にする。
+   コンテナのインラインスタイル（display:flex等）を上書きするため display/gap のみ !important */
+.theme-seg[aria-label="出題範囲"]{display:grid!important;grid-template-columns:repeat(3,1fr);gap:var(--sp-2)!important;
+  width:100%;padding:0;border:none;border-radius:0;background:transparent}
+.theme-seg[aria-label="出題範囲"] button{flex:none;min-width:0;min-height:56px;padding:var(--sp-2) var(--sp-1);
+  border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--surface2);
+  color:var(--text);font-size:14px;font-weight:700;line-height:1.4;white-space:normal;
+  transition:transform var(--dur-fast) var(--ease-std),background var(--dur-fast) var(--ease-std)}
+.theme-seg[aria-label="出題範囲"] button .small{font-size:12px;color:var(--dim)}
+.theme-seg[aria-label="出題範囲"] button.on{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+.theme-seg[aria-label="出題範囲"] button.on .small{color:var(--on-navy);opacity:.85}
+.theme-seg[aria-label="出題範囲"] button:active{transform:scale(.97)}
 /* スマホ全画面の読みやすさ：細い列・途中折れ・余白不足を避ける */
 .nobr{white-space:nowrap}
 .book-html th.short-label,.book-html td.short-label{white-space:nowrap}
@@ -596,6 +609,8 @@ html[data-theme="dark"] nav.tabbar button.on{color:var(--text)}
 html[data-theme="dark"] .btn-navy{border-color:var(--gold)}
 html[data-theme="dark"] .btn-gold{color:#0D213F}
 html[data-theme="dark"] .theme-seg button.on{background:var(--gold);color:#0D213F}
+html[data-theme="dark"] .theme-seg[aria-label="出題範囲"] button.on{border-color:var(--gold)}
+html[data-theme="dark"] .theme-seg[aria-label="出題範囲"] button.on .small{color:#0D213F;opacity:.75}
 html[data-theme="dark"] .score-hero{background:var(--surface);color:var(--text)}
 html[data-theme="dark"] .flash{background:var(--surface);color:var(--text)}
 html[data-theme="dark"] .flash.back{background:var(--surface2);color:var(--text)}
@@ -915,12 +930,12 @@ const TBL_CFG={
  "38-3":{t:1,h:1},
  "38-5":{t:2,h:1},
  "40-5":{t:1,hl:2,head:[["",{t:"10 万人年に対する罹患率",s:4}],["","肺がん","脳卒中","虚血性心疾患","COPD"]]},
- "38-85":{t:3,h:2},
+ "38-85":{t:3,hl:2,head:[["参照\n体重","基礎代謝\n基準値","体重\n増加量","エネルギー\n密度","エネルギー\n蓄積量"],["（kg）","（kcal/kg\n体重/日）","（kg/年）","（kcal/g）","（kcal/日）"]]},
  "38-92":{t:1,h:1},
  "38-194":{t:1,hl:2,head:[["変化量※2 の平均値","変化量※2 の平均値の95％信頼区間","","人数※1"]]},
  "39-4":{t:1,hl:3,head:[["年齢階級","A地域","B地域","基準集団"],["","人口（人）","人口（人）","死亡率（人口1万対）"]]},
  "39-5":{t:1,hl:3,head:[["スクリーニング試験",{t:"集団A",s:2},{t:"集団B",s:2}],["","疾病あり（人）","疾病なし（人）","疾病あり（人）","疾病なし（人）"]]},
- "39-66":{t:1,h:1},
+ "39-66":{t:1,hl:1,head:[["レチノール","α─カロテン","β─カロテン","β─クリプト\nキサンチン"]]},
  "39-67":{t:1,h:1,join:3},
  "39-93":{t:1,h:1},
  "39-199":{t:1,h:3},
@@ -957,7 +972,7 @@ function tblCellHtml(cell,tag,cls){
   if(cell===null)return "";
   let span="",rowspan="";
   if(typeof cell==="object"&&cell){if(cell.s)span=' colspan="'+cell.s+'"';if(cell.r)rowspan=' rowspan="'+cell.r+'"';}
-  return "<"+tag+(cls?' class="'+cls+'"':"")+span+rowspan+">"+esc(tblCellText(cell))+"</"+tag+">";
+  return "<"+tag+(cls?' class="'+cls+'"':"")+span+rowspan+">"+esc(tblCellText(cell)).replace(/\n/g,"<wbr>")+"</"+tag+">";
 }
 function tblGridHtml(spec){
   const head=spec.head||[],body=spec.body||[];
